@@ -1,0 +1,48 @@
+
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Activity Dashboard</title>
+<style>
+body{font-family:Segoe UI;margin:20px;background:#f4f6fb}
+input,select,button{padding:8px;margin:4px}
+table{border-collapse:collapse;width:100%;background:#fff}
+th,td{border:1px solid #ddd;padding:8px}
+th{background:#0052cc;color:#fff}
+</style></head>
+<body>
+<h2>Activity Planning Dashboard (CSV Backend)</h2>
+<input id=a placeholder="Activity">
+<select id=p><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select>
+<input type=date id=d><input type=time id=t>
+<input id=l placeholder="Location">
+<input id=c placeholder="Category">
+<button onclick="add()">Add</button>
+<table><thead><tr><th>Activity</th><th>Priority</th><th>Date</th><th>Time</th><th>Location</th><th>Category</th><th>Status</th><th>Action</th></tr></thead>
+<tbody id=tb></tbody></table>
+<script>
+let rows=[];
+async function load(){rows=await (await fetch('/api/tasks')).json();render();}
+function render(){
+tb.innerHTML='';
+rows.forEach((r,i)=>{
+tb.innerHTML+=`<tr>
+<td contenteditable onblur="upd(${i},'Activity',this.innerText)">${r.Activity}</td>
+<td>${r.Priority}</td><td>${r.Date}</td><td>${r.Time}</td>
+<td contenteditable onblur="upd(${i},'Location',this.innerText)">${r.Location}</td>
+<td contenteditable onblur="upd(${i},'Category',this.innerText)">${r.Category}</td>
+<td><select onchange="upd(${i},'Status',this.value)">
+<option ${r.Status=='Pending'?'selected':''}>Pending</option>
+<option ${r.Status=='Completed'?'selected':''}>Completed</option>
+</select></td>
+<td><button onclick="del(${i})">Delete</button></td></tr>`;
+});
+}
+async function sync(){await fetch('/api/tasks',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(rows)});}
+function upd(i,k,v){rows[i][k]=v;sync();}
+async function add(){
+const r={Activity:a.value,Priority:p.value,Date:d.value,Time:t.value,Location:l.value,Category:c.value,Status:'Pending'};
+await fetch('/api/tasks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(r)});
+load();
+}
+function del(i){rows.splice(i,1);sync().then(load);}
+load();
+</script></body></html>
